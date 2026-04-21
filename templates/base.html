@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack - Enterprise Expense Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+    
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>FinTrack</h2>
+            </div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="/dashboard" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+                        <span>📊</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/expenses" class="{{ 'active' if request.endpoint == 'expenses_page' else '' }}">
+                        <span>💳</span>
+                        <span>Expenses</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/payroll" class="{{ 'active' if request.endpoint == 'payroll_page' else '' }}">
+                        <span>💰</span>
+                        <span>Payroll</span>
+                    </a>
+                </li>
+                {% if session.user_role == 'admin' %}
+                <li>
+                    <a href="/admin" class="{{ 'active' if request.endpoint == 'admin_page' else '' }}">
+                        <span>⚙️</span>
+                        <span>Admin</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+            
+            <div style="position: absolute; bottom: 2rem; left: 1.5rem; right: 1.5rem;">
+                <div style="padding: 1rem; background: rgba(255,255,255,0.1); border-radius: 12px; backdrop-filter: blur(10px);">
+                    <div style="font-size: 0.875rem; color: rgba(255,255,255,0.7); margin-bottom: 0.5rem;">Logged in as</div>
+                    <div style="font-weight: 600; color: white;">{{ session.user_name }}</div>
+                    <div style="font-size: 0.875rem; color: rgba(255,255,255,0.7); text-transform: capitalize;">{{ session.user_role }}</div>
+                </div>
+            </div>
+        </nav>
+        
+        <main class="main-content">
+            <header class="header">
+                <h1 id="page-title">Dashboard</h1>
+                <div class="user-info">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="text-align: right; margin-right: 1rem;">
+                            <div style="font-weight: 600; color: var(--navy);">{{ session.user_name }}</div>
+                            <div style="font-size: 0.875rem; color: var(--slate); text-transform: capitalize;">{{ session.user_role }}</div>
+                        </div>
+                        <button onclick="logout()" class="btn-logout">
+                            <span>🚪</span>
+                            <span>Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <div id="content-area">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    
+    <script>
+    // Global App Object
+    const app = {
+        showNotification: function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            const icons = {
+                success: '✅',
+                error: '❌',
+                info: 'ℹ️',
+                warning: '⚠️'
+            };
+            
+            toast.innerHTML = `
+                <div class="toast-icon">${icons[type]}</div>
+                <div class="toast-message">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        },
+        
+        showLoading: function() {
+            const overlay = document.createElement('div');
+            overlay.className = 'loading-overlay';
+            overlay.id = 'loading-overlay';
+            overlay.innerHTML = '<div class="spinner"></div>';
+            document.body.appendChild(overlay);
+        },
+        
+        hideLoading: function() {
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) {
+                overlay.remove();
+            }
+        }
+    };
+    
+    // Get user role for client-side checks
+    let userRole = '{{ session.user_role }}';
+    
+    // Logout function
+    async function logout() {
+        try {
+            app.showLoading();
+            const response = await fetch('/logout', { method: 'POST' });
+            if (response.ok) {
+                app.showNotification('Logged out successfully!', 'success');
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 1000);
+            }
+        } catch (error) {
+            console.error('Logout error:', error);
+            app.showNotification('Logout failed', 'error');
+        } finally {
+            app.hideLoading();
+        }
+    }
+    
+    // Add ripple effect to buttons
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('btn') || e.target.closest('.btn')) {
+            const button = e.target.classList.contains('btn') ? e.target : e.target.closest('.btn');
+            const ripple = document.createElement('span');
+            ripple.className = 'ripple';
+            
+            const rect = button.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
+            
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = x + 'px';
+            ripple.style.top = y + 'px';
+            
+            button.appendChild(ripple);
+            
+            setTimeout(() => ripple.remove(), 600);
+        }
+    });
+    </script>
+</body>
+</html>

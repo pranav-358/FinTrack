@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - FinTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+    <div class="auth-container">
+        <!-- Left Side - Branding -->
+        <div class="auth-brand">
+            <div class="brand-content">
+                <a href="{{ url_for('index') }}" class="back-link">← Back to Home</a>
+                <div class="logo">
+                    <span class="logo-icon">💰</span>
+                    <span class="logo-text">FinTrack</span>
+                </div>
+                <h1 class="brand-title">Join FinTrack</h1>
+                <p class="brand-subtitle">Start managing your business finances today</p>
+                
+                <div class="brand-features">
+                    <div class="feature-item">
+                        <span class="feature-icon">✓</span>
+                        <span>Free 30-day trial</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">✓</span>
+                        <span>No credit card required</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">✓</span>
+                        <span>Cancel anytime</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side - Register Form -->
+        <div class="auth-form-container">
+            <div class="auth-form">
+                <h2 class="form-title">Create Account</h2>
+                <p class="form-subtitle">Fill in your details to get started</p>
+
+                <form id="register-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="first_name" class="form-label">First Name</label>
+                            <input 
+                                type="text" 
+                                id="first_name" 
+                                name="first_name" 
+                                class="form-input" 
+                                placeholder="John"
+                                required 
+                            >
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="last_name" class="form-label">Last Name</label>
+                            <input 
+                                type="text" 
+                                id="last_name" 
+                                name="last_name" 
+                                class="form-input" 
+                                placeholder="Doe"
+                                required 
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input 
+                            type="email" 
+                            id="email" 
+                            name="email" 
+                            class="form-input" 
+                            placeholder="john.doe@company.com"
+                            required 
+                        >
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            class="form-input" 
+                            placeholder="Create a strong password"
+                            required 
+                            minlength="6"
+                        >
+                        <small class="form-hint">At least 6 characters</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="department_id" class="form-label">Department</label>
+                        <select id="department_id" name="department_id" class="form-input" required>
+                            <option value="">Select Department</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="base_salary" class="form-label">Base Salary</label>
+                        <input 
+                            type="number" 
+                            id="base_salary" 
+                            name="base_salary" 
+                            class="form-input" 
+                            placeholder="50000"
+                            value="50000"
+                            min="0"
+                            step="1000"
+                            required 
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="terms" required>
+                            <span>I agree to the <a href="#" class="link-primary">Terms of Service</a> and <a href="#" class="link-primary">Privacy Policy</a></span>
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn-submit">
+                        <span class="btn-text">Create Account</span>
+                        <span class="btn-loader" style="display: none;">
+                            <span class="spinner"></span>
+                        </span>
+                    </button>
+                </form>
+
+                <div class="form-divider">
+                    <span>or</span>
+                </div>
+
+                <div class="form-footer">
+                    <p>Already have an account? <a href="{{ url_for('login_page') }}" class="link-primary">Sign in</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Load departments
+        async function loadDepartments() {
+            try {
+                console.log('Loading departments...');
+                const response = await fetch('/api/departments/list');
+                
+                if (!response.ok) {
+                    throw new Error('Failed to load departments');
+                }
+                
+                const departments = await response.json();
+                console.log('Departments loaded:', departments);
+                
+                const select = document.getElementById('department_id');
+                
+                if (departments.length === 0) {
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = 'No departments available';
+                    select.appendChild(option);
+                    showNotification('No departments found. Please contact admin.', 'error');
+                    return;
+                }
+                
+                departments.forEach(dept => {
+                    const option = document.createElement('option');
+                    option.value = dept.department_id;
+                    option.textContent = dept.department_name;
+                    select.appendChild(option);
+                });
+                
+                console.log('Departments dropdown populated successfully');
+            } catch (error) {
+                console.error('Error loading departments:', error);
+                showNotification('Failed to load departments. Please refresh the page.', 'error');
+            }
+        }
+
+        // Load departments when page loads
+        loadDepartments();
+
+        const form = document.getElementById('register-form');
+        const submitBtn = form.querySelector('.btn-submit');
+        const btnText = submitBtn.querySelector('.btn-text');
+        const btnLoader = submitBtn.querySelector('.btn-loader');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Disable button and show loader
+            submitBtn.disabled = true;
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'inline-block';
+            
+            const formData = {
+                first_name: document.getElementById('first_name').value,
+                last_name: document.getElementById('last_name').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                department_id: parseInt(document.getElementById('department_id').value),
+                base_salary: parseFloat(document.getElementById('base_salary').value)
+            };
+            
+            try {
+                const response = await fetch('/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Registration successful! Redirecting to login...', 'success');
+                    setTimeout(() => {
+                        window.location.href = '{{ url_for("login_page") }}';
+                    }, 2000);
+                } else {
+                    showNotification(result.error || 'Registration failed', 'error');
+                    submitBtn.disabled = false;
+                    btnText.style.display = 'inline';
+                    btnLoader.style.display = 'none';
+                }
+            } catch (error) {
+                showNotification('Connection error. Please try again.', 'error');
+                submitBtn.disabled = false;
+                btnText.style.display = 'inline';
+                btnLoader.style.display = 'none';
+            }
+        });
+
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

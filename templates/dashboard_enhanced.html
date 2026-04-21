@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container" style="padding: 2rem;">
+    <!-- Welcome Banner with Gradient -->
+    <div class="welcome-banner" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 3rem 2rem; border-radius: 24px; margin-bottom: 2rem; box-shadow: 0 12px 40px rgba(102, 126, 234, 0.3); position: relative; overflow: hidden;">
+        <div style="position: relative; z-index: 1;">
+            <h2 style="font-size: 2.5rem; margin-bottom: 0.5rem; font-weight: 700;">Welcome back, {{ session.user_name }}! 👋</h2>
+            <p style="font-size: 1.125rem; opacity: 0.9;">Here's what's happening with your finances today</p>
+        </div>
+        <div style="position: absolute; top: -50%; right: -10%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%); border-radius: 50%;"></div>
+    </div>
+
+    <!-- Stats Grid with Modern Cards -->
+    <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div class="stat-card-modern fade-in" style="animation-delay: 0.1s;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                <div>
+                    <div style="font-size: 0.875rem; color: var(--slate); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">Total Budget</div>
+                    <div class="stat-value" id="total-budget" style="font-size: 2.5rem; font-weight: 700; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Loading...</div>
+                </div>
+                <div style="font-size: 3rem;">💰</div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="budget-progress" style="width: 75%;"></div>
+            </div>
+        </div>
+        
+        <div class="stat-card-modern fade-in" style="animation-delay: 0.2s;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                <div>
+                    <div style="font-size: 0.875rem; color: var(--slate); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">Pending Expenses</div>
+                    <div class="stat-value" id="pending-expenses" style="font-size: 2.5rem; font-weight: 700; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Loading...</div>
+                </div>
+                <div style="font-size: 3rem;">📊</div>
+            </div>
+            <div style="font-size: 0.875rem; color: var(--slate); margin-top: 0.5rem;">Awaiting approval</div>
+        </div>
+        
+        <div class="stat-card-modern fade-in" style="animation-delay: 0.3s;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                <div>
+                    <div style="font-size: 0.875rem; color: var(--slate); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">Approved This Month</div>
+                    <div class="stat-value" id="approved-amount" style="font-size: 2.5rem; font-weight: 700; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Loading...</div>
+                </div>
+                <div style="font-size: 3rem;">✅</div>
+            </div>
+            <div style="font-size: 0.875rem; color: var(--slate); margin-top: 0.5rem;">+12% from last month</div>
+        </div>
+    </div>
+
+    <!-- Charts and Activity Row -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+        <!-- Expense Trend Chart -->
+        <div class="viz-card fade-in" style="animation-delay: 0.4s;">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--navy);">Expense Trends</h3>
+            <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Department Budget Chart -->
+        <div class="viz-card fade-in" style="animation-delay: 0.5s;">
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--navy);">Department Budgets</h3>
+            <div class="chart-container">
+                <canvas id="departmentChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity and Quick Actions -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+        <!-- Recent Activity -->
+        <div class="card fade-in" style="animation-delay: 0.6s;">
+            <div class="card-header">
+                <h3>Recent Activity</h3>
+            </div>
+            <div class="activity-list" id="recent-activity" style="max-height: 400px; overflow-y: auto;">
+                <div class="activity-item skeleton pulse" style="padding: 1rem;">
+                    <div class="skeleton-text" style="width: 80%;"></div>
+                    <div class="skeleton-text" style="width: 60%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card fade-in" style="animation-delay: 0.7s;">
+            <div class="card-header">
+                <h3>Quick Actions</h3>
+            </div>
+            <div class="action-buttons" style="display: flex; flex-direction: column; gap: 1rem; padding: 1rem 0;">
+                <button onclick="window.location.href='/expenses'" class="btn btn-primary" style="width: 100%; text-align: left; display: flex; align-items: center; gap: 1rem;">
+                    <span style="font-size: 1.5rem;">📝</span>
+                    <span>Submit Expense</span>
+                </button>
+                <button onclick="window.location.href='/payroll'" class="btn btn-secondary" style="width: 100%; text-align: left; display: flex; align-items: center; gap: 1rem;">
+                    <span style="font-size: 1.5rem;">💰</span>
+                    <span>View Payroll</span>
+                </button>
+                {% if session.user_role in ['admin', 'manager'] %}
+                <button onclick="window.location.href='/expenses'" class="btn btn-success" style="width: 100%; text-align: left; display: flex; align-items: center; gap: 1rem;">
+                    <span style="font-size: 1.5rem;">👀</span>
+                    <span>Review Expenses</span>
+                </button>
+                {% endif %}
+                {% if session.user_role == 'admin' %}
+                <button onclick="window.location.href='/admin'" class="btn btn-danger" style="width: 100%; text-align: left; display: flex; align-items: center; gap: 1rem;">
+                    <span style="font-size: 1.5rem;">⚙️</span>
+                    <span>Admin Panel</span>
+                </button>
+                {% endif %}
+            </div>
+
+            <!-- Department Overview -->
+            <div style="margin-top: 2rem; padding-top: 2rem; border-top: 2px solid rgba(0,0,0,0.05);">
+                <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 1rem; color: var(--navy);">Department Overview</h4>
+                <div class="department-stats" id="department-stats">
+                    <div class="skeleton pulse" style="height: 60px; margin-bottom: 1rem;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Wait for page to fully load
+window.addEventListener('load', function() {
+    loadDashboardData();
+    initializeCharts();
+});
+
+let expenseChart, departmentChart;
+
+function initializeCharts() {
+    // Expense Trend Chart
+    const expenseCtx = document.getElementById('expenseChart').getContext('2d');
+    expenseChart = new Chart(expenseCtx, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+                label: 'Expenses',
+                data: [12000, 19000, 15000, 25000, 22000, 30000],
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                pointBackgroundColor: '#667eea',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    padding: 12,
+                    borderRadius: 8,
+                    titleFont: {
+                        size: 14,
+                        weight: 'bold'
+                    },
+                    bodyFont: {
+                        size: 13
+                    },
+                    callbacks: {
+                        label: function(context) {
+                            return '$' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+
+    // Department Budget Chart
+    const deptCtx = document.getElementById('departmentChart').getContext('2d');
+    departmentChart = new Chart(deptCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Finance', 'IT', 'HR'],
+            datasets: [{
+                data: [100000, 150000, 80000],
+                backgroundColor: [
+                    'rgba(102, 126, 234, 0.8)',
+                    'rgba(240, 147, 251, 0.8)',
+                    'rgba(67, 233, 123, 0.8)'
+                ],
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: {
+                            size: 12,
+                            weight: '600'
+                        },
+                        usePointStyle: true,
+                        pointStyle: 'circle'
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    padding: 12,
+                    borderRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': $' + context.parsed.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+async function loadDashboardData() {
+    await loadStats();
+    await loadRecentActivity();
+    await loadDepartmentStats();
+}
+
+async function loadStats() {
+    try {
+        const response = await fetch('/api/dashboard/stats');
+        if (!response.ok) {
+            throw new Error('Failed to load stats');
+        }
+        const stats = await response.json();
+        
+        document.getElementById('total-budget').textContent = '$' + stats.total_budget.toLocaleString();
+        document.getElementById('pending-expenses').textContent = stats.pending_expenses;
+        document.getElementById('approved-amount').textContent = '$' + stats.approved_amount.toLocaleString();
+        
+        // Update progress bar
+        const budgetProgress = (stats.approved_amount / stats.total_budget) * 100;
+        document.getElementById('budget-progress').style.width = budgetProgress + '%';
+    } catch (error) {
+        console.error('Error loading stats:', error);
+        app.showNotification('Failed to load statistics', 'error');
+    }
+}
+
+async function loadRecentActivity() {
+    try {
+        const response = await fetch('/api/activity/recent');
+        if (!response.ok) {
+            throw new Error('Failed to load activities');
+        }
+        const activities = await response.json();
+        
+        const activityList = document.getElementById('recent-activity');
+        
+        if (activities.length === 0) {
+            activityList.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--slate);">No recent activities</div>';
+            return;
+        }
+        
+        activityList.innerHTML = activities.map((activity, index) => `
+            <div class="activity-item fade-in" style="display: flex; align-items: center; padding: 1rem; border-bottom: 1px solid rgba(0,0,0,0.05); animation-delay: ${index * 0.05}s;">
+                <span style="font-size: 2rem; margin-right: 1rem;">${activity.type === 'expense' ? '💸' : '💰'}</span>
+                <div style="flex: 1;">
+                    <div style="font-weight: 600; color: var(--navy); margin-bottom: 0.25rem;">${activity.description}</div>
+                    <div style="font-size: 0.875rem; color: var(--slate);">${new Date(activity.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-weight: 700; font-size: 1.125rem; color: var(--emerald); margin-bottom: 0.25rem;">$${parseFloat(activity.amount).toFixed(2)}</div>
+                    <span class="badge-modern badge-gradient-${activity.status === 'Approved' ? '4' : activity.status === 'Pending' ? '3' : '2'}" style="font-size: 0.75rem; padding: 0.25rem 0.75rem;">${activity.status}</span>
+                </div>
+            </div>
+        `).join('');
+    } catch (error) {
+        console.error('Error loading activities:', error);
+        app.showNotification('Failed to load recent activity', 'error');
+    }
+}
+
+async function loadDepartmentStats() {
+    try {
+        const response = await fetch('/api/departments/stats');
+        if (!response.ok) {
+            throw new Error('Failed to load departments');
+        }
+        const departments = await response.json();
+        
+        const statsDiv = document.getElementById('department-stats');
+        
+        if (departments.length === 0) {
+            statsDiv.innerHTML = '<div style="padding: 1rem; text-align: center; color: var(--slate);">No departments found</div>';
+            return;
+        }
+        
+        statsDiv.innerHTML = departments.map((dept, index) => {
+            const percentage = (dept.remaining_budget / dept.total_budget) * 100;
+            return `
+                <div class="department-item fade-in" style="margin-bottom: 1.5rem; animation-delay: ${index * 0.1}s;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <strong style="color: var(--navy); font-weight: 600;">${dept.department_name}</strong>
+                        <span style="font-size: 0.875rem; color: var(--slate);">${percentage.toFixed(0)}%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${percentage}%; background: ${percentage > 50 ? 'linear-gradient(90deg, #43e97b 0%, #38f9d7 100%)' : percentage > 20 ? 'linear-gradient(90deg, #f59e0b 0%, #f97316 100%)' : 'linear-gradient(90deg, #f093fb 0%, #f5576c 100%)'}"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-top: 0.5rem; font-size: 0.875rem; color: var(--slate);">
+                        <span>$${parseFloat(dept.remaining_budget).toLocaleString()}</span>
+                        <span>of $${parseFloat(dept.total_budget).toLocaleString()}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (error) {
+        console.error('Error loading department stats:', error);
+        app.showNotification('Failed to load department statistics', 'error');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="payroll-container">
+    <div class="page-header">
+        <h2>Payroll Management</h2>
+        {% if session.user_role == 'admin' %}
+        <button onclick="generatePayroll()" class="btn btn-primary">
+            🚀 Generate Monthly Payroll
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="payroll-stats grid grid-2">
+        <div class="card">
+            <div class="card-header">
+                <h3>Salary Overview</h3>
+            </div>
+            <div class="salary-stats" id="salary-stats">
+                <div>Loading salary information...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Tax Information</h3>
+            </div>
+            <div class="tax-info">
+                <p>Employees earning above $60,000 are subject to 12% tax deduction.</p>
+                <p>Below this threshold, no tax is applied.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="payroll-history card">
+        <div class="card-header">
+            <h3>Payroll History</h3>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Gross Salary</th>
+                    <th>Tax</th>
+                    <th>Net Salary</th>
+                    <th>Processed</th>
+                </tr>
+            </thead>
+            <tbody id="payroll-tbody">
+                <tr>
+                    <td colspan="5" style="text-align: center;">Loading payroll history...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+class PayrollManager {
+    constructor() {
+        this.init();
+    }
+
+    async init() {
+        await this.loadPayrollHistory();
+        await this.loadSalaryStats();
+    }
+
+    async loadPayrollHistory() {
+        try {
+            const response = await fetch('/api/payroll/history');
+            const payroll = await response.json();
+            this.renderPayrollHistory(payroll);
+        } catch (error) {
+            console.error('Error loading payroll history:', error);
+        }
+    }
+
+    async loadSalaryStats() {
+        try {
+            const response = await fetch('/api/payroll/stats');
+            const stats = await response.json();
+            this.renderSalaryStats(stats);
+        } catch (error) {
+            console.error('Error loading salary stats:', error);
+        }
+    }
+
+    renderPayrollHistory(payroll) {
+        const tbody = document.getElementById('payroll-tbody');
+        
+        if (payroll.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No payroll records found</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = payroll.map(record => `
+            <tr class="fade-in">
+                <td>${new Date(record.pay_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</td>
+                <td>$${parseFloat(record.gross_salary).toLocaleString()}</td>
+                <td>$${parseFloat(record.tax_amount).toLocaleString()}</td>
+                <td><strong>$${parseFloat(record.net_salary).toLocaleString()}</strong></td>
+                <td>${new Date(record.processed_at).toLocaleDateString()}</td>
+            </tr>
+        `).join('');
+    }
+
+    renderSalaryStats(stats) {
+        const statsDiv = document.getElementById('salary-stats');
+        statsDiv.innerHTML = `
+            <div class="stat-item">
+                <span>Current Salary:</span>
+                <strong>$${stats.current_salary.toLocaleString()}</strong>
+            </div>
+            <div class="stat-item">
+                <span>Tax Rate:</span>
+                <strong>${stats.tax_rate}%</strong>
+            </div>
+            <div class="stat-item">
+                <span>Next Net Salary:</span>
+                <strong>$${stats.next_net_salary.toLocaleString()}</strong>
+            </div>
+            <div class="stat-item">
+                <span>Last Payment:</span>
+                <strong>${stats.last_payment ? new Date(stats.last_payment).toLocaleDateString() : 'Never'}</strong>
+            </div>
+        `;
+    }
+}
+
+async function generatePayroll() {
+    if (!confirm('Generate payroll for current month? This action cannot be undone.')) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/payroll/generate', {
+            method: 'POST'
+        });
+
+        if (response.ok) {
+            app.showNotification('Payroll generated successfully!', 'success');
+            payrollManager.loadPayrollHistory();
+        } else {
+            app.showNotification('Error generating payroll', 'error');
+        }
+    } catch (error) {
+        app.showNotification('Error generating payroll', 'error');
+    }
+}
+
+// Initialize payroll manager
+const payrollManager = new PayrollManager();
+</script>
+
+<style>
+.payroll-container {
+    padding: 1rem;
+}
+
+.salary-stats {
+    padding: 1rem 0;
+}
+
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.stat-item:last-child {
+    border-bottom: none;
+}
+
+.stat-item strong {
+    color: var(--emerald);
+}
+
+.tax-info {
+    padding: 1rem 0;
+    line-height: 1.6;
+}
+
+.tax-info p {
+    margin-bottom: 0.5rem;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="expenses-container">
+    <div class="page-header">
+        <h2>Expense Management</h2>
+        <button onclick="showExpenseModal()" class="btn btn-primary">
+            ➕ New Expense
+        </button>
+    </div>
+
+    <div class="filters-card card">
+        <h3>Filter Expenses</h3>
+        <div class="filter-controls">
+            <select id="status-filter" class="form-input">
+                <option value="">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+            </select>
+            
+            <input type="date" id="date-from" class="form-input" placeholder="From Date">
+            <input type="date" id="date-to" class="form-input" placeholder="To Date">
+            
+            <button onclick="applyFilters()" class="btn btn-secondary">Apply Filters</button>
+            <button onclick="clearFilters()" class="btn">Clear</button>
+        </div>
+    </div>
+
+    <div class="expenses-table card">
+        <div class="card-header">
+            <h3>Expense Records</h3>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="expenses-tbody">
+                <tr>
+                    <td colspan="8" style="text-align: center;">Loading expenses...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Expense Modal -->
+<div id="expense-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Submit New Expense</h3>
+            <span class="close" onclick="closeModal()">&times;</span>
+        </div>
+        <form id="expense-form" class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Amount ($)</label>
+                <input type="number" step="0.01" min="0" name="amount" class="form-input" required 
+                       placeholder="Enter amount">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-input" rows="3" required 
+                          placeholder="Describe the expense purpose"></textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button type="button" onclick="closeModal()" class="btn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+class ExpensesManager {
+    constructor() {
+        this.currentFilters = {};
+        this.init();
+    }
+
+    async init() {
+        await this.loadExpenses();
+        this.setupEventListeners();
+    }
+
+    setupEventListeners() {
+        document.getElementById('status-filter').addEventListener('change', () => this.applyFilters());
+        document.getElementById('date-from').addEventListener('change', () => this.applyFilters());
+        document.getElementById('date-to').addEventListener('change', () => this.applyFilters());
+        
+        document.getElementById('expense-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await this.submitExpense();
+        });
+    }
+
+    async loadExpenses(filters = {}) {
+        try {
+            const params = new URLSearchParams(filters).toString();
+            const response = await fetch(`/api/expenses?${params}`);
+            const expenses = await response.json();
+            
+            this.renderExpenses(expenses);
+        } catch (error) {
+            console.error('Error loading expenses:', error);
+        }
+    }
+
+    renderExpenses(expenses) {
+        const tbody = document.getElementById('expenses-tbody');
+        
+        if (expenses.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No expenses found</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = expenses.map(expense => `
+            <tr class="fade-in">
+                <td>${expense.expense_id}</td>
+                <td>${expense.first_name} ${expense.last_name}</td>
+                <td>${expense.department_name}</td>
+                <td>$${parseFloat(expense.amount).toFixed(2)}</td>
+                <td>${expense.description}</td>
+                <td><span class="status-badge status-${expense.status.toLowerCase()}">${expense.status}</span></td>
+                <td>${new Date(expense.submission_date).toLocaleDateString()}</td>
+                <td>
+                    ${expense.status === 'Pending' && (userRole === 'admin' || userRole === 'manager') ? 
+                    `<div class="action-buttons-inline">
+                        <button class="btn btn-sm btn-success" onclick="expensesManager.approveExpense(${expense.expense_id})">
+                            ✓ Approve
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="expensesManager.rejectExpense(${expense.expense_id})">
+                            ✗ Reject
+                        </button>
+                    </div>` : 
+                    expense.approval_date ? new Date(expense.approval_date).toLocaleDateString() : '-'}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async submitExpense() {
+        const formData = new FormData(document.getElementById('expense-form'));
+        const data = {
+            amount: parseFloat(formData.get('amount')),
+            description: formData.get('description')
+        };
+
+        try {
+            const response = await fetch('/api/expenses', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                closeModal();
+                document.getElementById('expense-form').reset();
+                await this.loadExpenses(this.currentFilters);
+                app.showNotification('Expense submitted successfully!', 'success');
+            }
+        } catch (error) {
+            app.showNotification('Error submitting expense', 'error');
+        }
+    }
+
+    async approveExpense(expenseId) {
+        if (!confirm('Are you sure you want to approve this expense?')) return;
+        
+        try {
+            const response = await fetch(`/api/expenses/${expenseId}/approve`, {
+                method: 'POST'
+            });
+
+            if (response.ok) {
+                await this.loadExpenses(this.currentFilters);
+                app.showNotification('Expense approved!', 'success');
+            }
+        } catch (error) {
+            app.showNotification('Error approving expense', 'error');
+        }
+    }
+
+    async rejectExpense(expenseId) {
+        if (!confirm('Are you sure you want to reject this expense?')) return;
+        
+        try {
+            const response = await fetch(`/api/expenses/${expenseId}/reject`, {
+                method: 'POST'
+            });
+
+            if (response.ok) {
+                await this.loadExpenses(this.currentFilters);
+                app.showNotification('Expense rejected!', 'success');
+            }
+        } catch (error) {
+            app.showNotification('Error rejecting expense', 'error');
+        }
+    }
+
+    applyFilters() {
+        this.currentFilters = {
+            status: document.getElementById('status-filter').value,
+            date_from: document.getElementById('date-from').value,
+            date_to: document.getElementById('date-to').value
+        };
+        
+        this.loadExpenses(this.currentFilters);
+    }
+
+    clearFilters() {
+        document.getElementById('status-filter').value = '';
+        document.getElementById('date-from').value = '';
+        document.getElementById('date-to').value = '';
+        
+        this.currentFilters = {};
+        this.loadExpenses();
+    }
+}
+
+// Global functions for modal
+function showExpenseModal() {
+    document.getElementById('expense-modal').style.display = 'block';
+}
+
+function closeModal() {
+    document.getElementById('expense-modal').style.display = 'none';
+}
+
+// Initialize expenses manager
+const expensesManager = new ExpensesManager();
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('expense-modal');
+    if (event.target === modal) {
+        closeModal();
+    }
+}
+</script>
+
+<style>
+.expenses-container {
+    padding: 1rem;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.filters-card {
+    margin-bottom: 2rem;
+}
+
+.filter-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 10% auto;
+    padding: 0;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 500px;
+    animation: slide-up 0.3s ease;
+}
+
+.modal-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 2rem;
+}
+
+.close {
+    font-size: 2rem;
+    cursor: pointer;
+    color: var(--slate);
+}
+
+.close:hover {
+    color: var(--navy);
+}
+
+.btn-sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+}
+
+.action-buttons-inline {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.btn-success {
+    background-color: #10b981;
+    color: white;
+}
+
+.btn-success:hover {
+    background-color: #059669;
+}
+
+.btn-danger {
+    background-color: #ef4444;
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #dc2626;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.status-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.status-approved {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.status-rejected {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+</style>
+{% endblock %}
