@@ -1,85 +1,130 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="admin-container">
+<style>
+    /* Admin Specific Styles inheriting from base */
+    .admin-container { max-width: 1400px; margin: 0 auto; }
+    
+    .page-header { margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; }
+    .page-header h2 { font-size: 1.75rem; font-weight: 800; color: var(--brand-dark); letter-spacing: -0.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    
+    .card { background: var(--bg-surface); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); transition: var(--transition); }
+    .card:hover { box-shadow: var(--shadow-md); border-color: var(--brand-light); }
+    
+    .card-header h3 { font-size: 1.1rem; font-weight: 700; color: var(--brand-dark); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+    
+    /* Forms */
+    .form-group { margin-bottom: 1.25rem; }
+    .form-label { display: block; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-input { width: 100%; padding: 0.875rem 1.25rem; border: 1px solid var(--border-light); border-radius: var(--radius-md); font-size: 0.95rem; transition: var(--transition); background: var(--bg-body); }
+    .form-input:focus { outline: none; border-color: var(--brand-primary); background: white; box-shadow: 0 0 0 3px var(--brand-light); }
+
+    /* Stats Grid inside Card */
+    .system-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .stat-box { background: var(--bg-body); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--border-light); text-align: center; }
+    .stat-box span { display: block; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .stat-box strong { display: block; font-size: 2rem; font-weight: 800; color: var(--brand-dark); }
+    .stat-box .status-active { color: var(--brand-accent); font-size: 1.25rem; display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+    /* Lists */
+    .departments-list { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-light); }
+    .departments-list h4 { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); margin-bottom: 1rem; text-transform: uppercase; }
+    
+    .department-item { padding: 1.25rem; border: 1px solid var(--border-light); border-radius: var(--radius-md); margin-bottom: 1rem; background: white; transition: var(--transition); }
+    .department-item:hover { border-color: var(--brand-primary); transform: translateX(4px); }
+    .budget-info { display: flex; justify-content: space-between; margin: 0.75rem 0; font-size: 0.9rem; color: var(--text-muted); padding: 0.75rem; background: var(--bg-body); border-radius: 8px; }
+    
+    /* Audit Trail */
+    .audit-controls { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem; background: var(--bg-body); padding: 1rem; border-radius: var(--radius-md); }
+    .audit-trail { max-height: 400px; overflow-y: auto; padding-right: 10px; }
+    .audit-item { display: flex; align-items: center; padding: 1.25rem; border-bottom: 1px solid var(--border-light); transition: var(--transition); }
+    .audit-item:hover { background: var(--bg-body); border-radius: var(--radius-md); border-bottom-color: transparent; }
+    .audit-icon { width: 48px; height: 48px; border-radius: 14px; background: white; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-right: 1.25rem; box-shadow: var(--shadow-sm); }
+    .audit-details { flex: 1; }
+    .audit-details strong { color: var(--brand-dark); font-size: 1rem; }
+    .audit-details span { color: var(--text-muted); font-size: 0.9rem; }
+    .audit-details p { margin: 0.25rem 0; font-size: 0.95rem; color: var(--text-main); }
+    .audit-amount { font-weight: 800; font-size: 1.15rem; }
+    .status-approved { color: var(--brand-accent); }
+    .status-pending { color: #d97706; }
+    .status-rejected { color: #dc2626; }
+</style>
+
+<div class="admin-container fade-in">
     <div class="page-header">
         <h2>Administration Panel</h2>
     </div>
 
-    <div class="admin-grid grid grid-2">
-        <!-- Department Management -->
+    <div class="admin-grid grid-2">
         <div class="card">
             <div class="card-header">
-                <h3>Department Management</h3>
+                <h3><span style="color: var(--brand-primary);">📊</span> System Overview</h3>
             </div>
-            <form id="department-form" class="form-container">
+            <div class="system-stats" id="system-stats">
+                <div class="stat-box">
+                    <span>Total Employees</span>
+                    <strong id="total-employees">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Total Departments</span>
+                    <strong id="total-departments">0</strong>
+                </div>
+                <div class="stat-box" style="grid-column: span 2;">
+                    <span>Total Managed Expenses</span>
+                    <strong id="total-expenses" style="color: var(--brand-primary); font-size: 2.5rem;">$0</strong>
+                </div>
+                <div class="stat-box" style="grid-column: span 2; background: var(--brand-light); border-color: var(--brand-accent);">
+                    <span>System Status</span>
+                    <strong class="status-active"><span style="font-size: 0.8rem;">🟢</span> Operational</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3><span style="color: var(--brand-primary);">🏢</span> Add Department</h3>
+            </div>
+            <form id="department-form">
                 <div class="form-group">
                     <label class="form-label">Department Name</label>
-                    <input type="text" name="name" class="form-input" required 
-                           placeholder="Enter department name">
+                    <input type="text" name="name" class="form-input" required placeholder="e.g. Marketing">
                 </div>
                 
                 <div class="form-group">
                     <label class="form-label">Total Budget ($)</label>
-                    <input type="number" step="0.01" min="0" name="budget" class="form-input" required 
-                           placeholder="Enter budget amount">
+                    <input type="number" step="0.01" min="0" name="budget" class="form-input" required placeholder="0.00">
                 </div>
                 
-                <button type="submit" class="btn btn-primary">Create Department</button>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Create Department</button>
             </form>
 
             <div class="departments-list" id="departments-list">
                 <h4>Existing Departments</h4>
-                <div>Loading departments...</div>
-            </div>
-        </div>
-
-        <!-- System Overview -->
-        <div class="card">
-            <div class="card-header">
-                <h3>System Overview</h3>
-            </div>
-            <div class="system-stats" id="system-stats">
-                <div class="stat">
-                    <span>Total Employees</span>
-                    <strong id="total-employees">0</strong>
-                </div>
-                <div class="stat">
-                    <span>Total Departments</span>
-                    <strong id="total-departments">0</strong>
-                </div>
-                <div class="stat">
-                    <span>Total Expenses</span>
-                    <strong id="total-expenses">0</strong>
-                </div>
-                <div class="stat">
-                    <span>System Status</span>
-                    <strong class="status-active">Active</strong>
-                </div>
+                <div style="color: var(--text-muted); text-align: center; padding: 1rem;">Loading departments...</div>
             </div>
         </div>
     </div>
 
-    <!-- Audit Trail -->
-    <div class="card">
+    <div class="card fade-in" style="animation-delay: 0.2s;">
         <div class="card-header">
-            <h3>Grand Ledger - Audit Trail</h3>
+            <h3><span style="color: var(--brand-primary);">📑</span> Grand Ledger - Audit Trail</h3>
         </div>
         <div class="audit-controls">
-            <input type="date" id="audit-date" class="form-input">
-            <button onclick="loadAuditTrail()" class="btn btn-secondary">Filter by Date</button>
+            <input type="date" id="audit-date" class="form-input" style="max-width: 250px;">
+            <button onclick="loadAuditTrail()" class="btn btn-secondary">Filter Records</button>
         </div>
         <div class="audit-trail" id="audit-trail">
-            <div>Loading audit trail...</div>
+            <div style="color: var(--text-muted); text-align: center; padding: 2rem;">Loading audit trail...</div>
         </div>
     </div>
 </div>
 
 <script>
+// Logic remains identical, only HTML generation strings are updated
 class AdminManager {
-    constructor() {
-        this.init();
-    }
+    constructor() { this.init(); }
 
     async init() {
         await this.loadDepartments();
@@ -97,9 +142,7 @@ class AdminManager {
             const response = await fetch('/api/departments');
             const departments = await response.json();
             this.renderDepartments(departments);
-        } catch (error) {
-            console.error('Error loading departments:', error);
-        }
+        } catch (error) { console.error('Error loading departments:', error); }
     }
 
     async loadSystemStats() {
@@ -109,10 +152,9 @@ class AdminManager {
             
             document.getElementById('total-employees').textContent = stats.total_employees;
             document.getElementById('total-departments').textContent = stats.total_departments;
-            document.getElementById('total-expenses').textContent = stats.total_expenses;
-        } catch (error) {
-            console.error('Error loading system stats:', error);
-        }
+            // Format currency for stats
+            document.getElementById('total-expenses').textContent = '$' + parseFloat(stats.total_expenses).toLocaleString();
+        } catch (error) { console.error('Error loading system stats:', error); }
     }
 
     async loadAuditTrail(date = '') {
@@ -121,16 +163,13 @@ class AdminManager {
             const response = await fetch(url);
             const audit = await response.json();
             this.renderAuditTrail(audit);
-        } catch (error) {
-            console.error('Error loading audit trail:', error);
-        }
+        } catch (error) { console.error('Error loading audit trail:', error); }
     }
 
     renderDepartments(departments) {
         const listDiv = document.getElementById('departments-list');
-        
         if (departments.length === 0) {
-            listDiv.innerHTML = '<div>No departments found</div>';
+            listDiv.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 1rem;">No departments found</div>';
             return;
         }
 
@@ -138,12 +177,16 @@ class AdminManager {
             <h4>Existing Departments</h4>
             ${departments.map(dept => `
                 <div class="department-item">
-                    <strong>${dept.department_name}</strong>
-                    <div class="budget-info">
-                        <span>Budget: $${dept.total_budget.toLocaleString()}</span>
-                        <span>Remaining: $${dept.remaining_budget.toLocaleString()}</span>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong style="color: var(--brand-dark); font-size: 1.05rem;">${dept.department_name}</strong>
+                        <small style="color: var(--text-muted); background: var(--bg-body); padding: 0.2rem 0.6rem; border-radius: 99px;">
+                            ${new Date(dept.created_at).toLocaleDateString()}
+                        </small>
                     </div>
-                    <small>Created: ${new Date(dept.created_at).toLocaleDateString()}</small>
+                    <div class="budget-info">
+                        <div><span style="font-size: 0.75rem; text-transform: uppercase;">Allocated</span><br><strong style="color: var(--text-main);">$${parseFloat(dept.total_budget).toLocaleString()}</strong></div>
+                        <div style="text-align: right;"><span style="font-size: 0.75rem; text-transform: uppercase;">Remaining</span><br><strong style="color: var(--brand-primary);">$${parseFloat(dept.remaining_budget).toLocaleString()}</strong></div>
+                    </div>
                 </div>
             `).join('')}
         `;
@@ -151,9 +194,8 @@ class AdminManager {
 
     renderAuditTrail(audit) {
         const auditDiv = document.getElementById('audit-trail');
-        
         if (audit.length === 0) {
-            auditDiv.innerHTML = '<div>No audit records found</div>';
+            auditDiv.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 2rem;">No audit records found</div>';
             return;
         }
 
@@ -162,12 +204,15 @@ class AdminManager {
                 <div class="audit-icon">${record.transaction_type === 'Expense' ? '💸' : '💰'}</div>
                 <div class="audit-details">
                     <strong>${record.first_name} ${record.last_name}</strong>
-                    <span> - ${record.department_name}</span>
+                    <span> • ${record.department_name}</span>
                     <p>${record.description}</p>
-                    <small>${new Date(record.submission_date).toLocaleString()}</small>
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">${new Date(record.submission_date).toLocaleString([], {year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit'})}</small>
                 </div>
-                <div class="audit-amount status-${record.status.toLowerCase()}">
-                    $${parseFloat(record.amount).toLocaleString()}
+                <div style="text-align: right;">
+                    <div class="audit-amount status-${record.status ? record.status.toLowerCase() : 'pending'}">
+                        $${parseFloat(record.amount).toLocaleString()}
+                    </div>
+                    ${record.status ? `<span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">${record.status}</span>` : ''}
                 </div>
             </div>
         `).join('');
@@ -175,17 +220,12 @@ class AdminManager {
 
     async createDepartment() {
         const formData = new FormData(document.getElementById('department-form'));
-        const data = {
-            name: formData.get('name'),
-            budget: parseFloat(formData.get('budget'))
-        };
+        const data = { name: formData.get('name'), budget: parseFloat(formData.get('budget')) };
 
         try {
             const response = await fetch('/api/departments', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
 
@@ -195,9 +235,7 @@ class AdminManager {
                 await this.loadSystemStats();
                 app.showNotification('Department created successfully!', 'success');
             }
-        } catch (error) {
-            app.showNotification('Error creating department', 'error');
-        }
+        } catch (error) { app.showNotification('Error creating department', 'error'); }
     }
 }
 
@@ -206,94 +244,6 @@ function loadAuditTrail() {
     adminManager.loadAuditTrail(date);
 }
 
-// Initialize admin manager
 const adminManager = new AdminManager();
 </script>
-
-<style>
-.admin-container {
-    padding: 1rem;
-}
-
-.form-container {
-    margin-bottom: 2rem;
-}
-
-.departments-list {
-    border-top: 1px solid #e2e8f0;
-    padding-top: 1rem;
-}
-
-.department-item {
-    padding: 1rem;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    margin-bottom: 1rem;
-}
-
-.budget-info {
-    display: flex;
-    justify-content: space-between;
-    margin: 0.5rem 0;
-    color: var(--slate);
-}
-
-.system-stats {
-    padding: 1rem 0;
-}
-
-.system-stats .stat {
-    display: flex;
-    justify-content: space-between;
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.system-stats .stat:last-child {
-    border-bottom: none;
-}
-
-.audit-controls {
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-}
-
-.audit-trail {
-    max-height: 400px;
-    overflow-y: auto;
-    padding: 1rem;
-}
-
-.audit-item {
-    display: flex;
-    align-items: center;
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.audit-item:last-child {
-    border-bottom: none;
-}
-
-.audit-icon {
-    font-size: 2rem;
-    margin-right: 1rem;
-}
-
-.audit-details {
-    flex: 1;
-}
-
-.audit-amount {
-    font-weight: bold;
-    font-size: 1.2rem;
-}
-
-.status-active {
-    color: var(--emerald);
-}
-</style>
 {% endblock %}

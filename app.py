@@ -1,22 +1,26 @@
+# ============================================
+# FinTrack - Expense Management System
+# Simplified Version for Easy Explanation
+# ============================================
+
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 import mysql.connector
-from mysql.connector import pooling
-import json
-from datetime import datetime, timedelta
+from datetime import datetime
 import os
 from functools import wraps
 
+# Initialize Flask application
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
 
-# Database configuration - UPDATE THESE VALUES FOR YOUR SETUP
+
+# DATABASE CONFIGURATION
+
 db_config = {
     'host': 'localhost',
-    'user': 'root',  # Change if different
-    'password': '',  
-    'database': 'FinTrack',
-    'pool_name': 'fintrack_pool',
-    'pool_size': 5
+    'user': 'root',
+    'password': 'YOUR_PASSWORD_HERE',
+    'database': 'FinTrack'
 }
 
 def get_db_connection():

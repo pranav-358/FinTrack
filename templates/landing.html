@@ -4,281 +4,278 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FinTrack - Enterprise Expense Management</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --brand-dark: #062415;
+            --brand-primary: #0f4c3a;
+            --brand-light: #e8f5ed;
+            --brand-accent: #22c55e;
+            --bg-body: #f8fafc;
+            --bg-surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-light: #f1f5f9;
+            --shadow-sm: 0 2px 8px rgba(15, 76, 58, 0.04);
+            --shadow-md: 0 12px 32px rgba(15, 76, 58, 0.08);
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --radius-pill: 9999px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); -webkit-font-smoothing: antialiased; line-height: 1.6; }
+
+        /* Navigation */
+        .navbar { position: fixed; top: 0; width: 100%; background: rgba(255,255,255,0.8); backdrop-filter: blur(12px); z-index: 100; transition: var(--transition); border-bottom: 1px solid transparent; }
+        .navbar.scrolled { border-bottom-color: var(--border-light); background: rgba(255,255,255,0.95); box-shadow: var(--shadow-sm); }
+        .nav-container { max-width: 1200px; margin: 0 auto; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .logo { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.25rem; color: var(--brand-dark); text-decoration: none; }
+        .nav-links { display: flex; align-items: center; gap: 2rem; }
+        .nav-link { text-decoration: none; color: var(--text-muted); font-weight: 600; transition: var(--transition); }
+        .nav-link:hover { color: var(--brand-primary); }
+        .btn-nav-login { text-decoration: none; color: var(--brand-dark); font-weight: 700; }
+        .btn-nav-register { background: var(--brand-dark); color: white; padding: 0.75rem 1.5rem; border-radius: var(--radius-pill); text-decoration: none; font-weight: 600; transition: var(--transition); }
+        .btn-nav-register:hover { background: var(--brand-primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        
+        .hamburger { display: none; cursor: pointer; flex-direction: column; gap: 5px; }
+        .hamburger span { width: 25px; height: 3px; background: var(--brand-dark); transition: 0.3s; }
+
+        /* Hero Section */
+        .hero { padding: 180px 2rem 120px; text-align: center; position: relative; overflow: hidden; background: linear-gradient(180deg, var(--brand-light) 0%, var(--bg-body) 100%); }
+        .hero-content { max-width: 900px; margin: 0 auto; position: relative; z-index: 2; }
+        .hero-title { font-size: 4rem; font-weight: 800; color: var(--brand-dark); line-height: 1.1; letter-spacing: -1.5px; margin-bottom: 1.5rem; }
+        .gradient-text { color: var(--brand-primary); position: relative; }
+        .gradient-text::after { content: ''; position: absolute; bottom: 5px; left: 0; width: 100%; height: 8px; background: rgba(34, 197, 94, 0.3); z-index: -1; border-radius: 4px; }
+        .hero-subtitle { font-size: 1.25rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 3rem; }
+        
+        .hero-buttons { display: flex; justify-content: center; gap: 1rem; margin-bottom: 4rem; }
+        .btn-primary, .btn-secondary { display: inline-flex; align-items: center; gap: 0.5rem; padding: 1rem 2rem; border-radius: var(--radius-pill); font-weight: 700; text-decoration: none; transition: var(--transition); font-size: 1.05rem; }
+        .btn-primary { background: var(--brand-dark); color: white; }
+        .btn-primary:hover { background: var(--brand-primary); transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .btn-secondary { background: white; color: var(--brand-dark); border: 1px solid var(--border-light); }
+        .btn-secondary:hover { border-color: var(--brand-primary); }
+
+        .hero-stats { display: flex; justify-content: center; gap: 4rem; border-top: 1px solid var(--border-light); padding-top: 3rem; }
+        .stat-number { font-size: 2.5rem; font-weight: 800; color: var(--brand-dark); letter-spacing: -1px; }
+        .stat-label { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        /* General Layout */
+        .container { max-width: 1200px; margin: 0 auto; padding: 6rem 2rem; }
+        .section-header { text-align: center; margin-bottom: 4rem; }
+        .section-title { font-size: 2.5rem; font-weight: 800; color: var(--brand-dark); margin-bottom: 1rem; letter-spacing: -1px; }
+        .section-subtitle { font-size: 1.15rem; color: var(--text-muted); }
+
+        /* Features */
+        .features { background: white; }
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; }
+        .feature-card { background: var(--bg-body); padding: 2.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border-light); transition: var(--transition); }
+        .feature-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-md); background: white; border-color: var(--brand-light); }
+        .feature-icon { width: 56px; height: 56px; border-radius: 16px; background: white; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm); }
+        .feature-title { font-size: 1.25rem; font-weight: 700; color: var(--brand-dark); margin-bottom: 1rem; }
+        .feature-description { color: var(--text-muted); font-size: 0.95rem; }
+
+        /* About Section */
+        .about-content { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+        .about-list { list-style: none; margin: 2rem 0; }
+        .about-list-item { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; font-weight: 600; color: var(--brand-dark); }
+        .check-icon { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; background: var(--brand-light); color: var(--brand-accent); border-radius: 50%; font-size: 0.8rem; }
+        
+        .about-visual { position: relative; height: 400px; }
+        .visual-card { position: absolute; background: white; padding: 1.5rem; border-radius: var(--radius-md); box-shadow: var(--shadow-md); border: 1px solid var(--border-light); width: 240px; transition: var(--transition); }
+        .card-1 { top: 0; left: 0; z-index: 3; }
+        .card-2 { top: 120px; right: 0; z-index: 2; }
+        .card-3 { bottom: 0; left: 40px; z-index: 4; }
+        .card-title { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; margin-top: 0.5rem; }
+        .card-value { font-size: 1.5rem; font-weight: 800; color: var(--brand-dark); }
+
+        /* CTA */
+        .cta { background: var(--brand-dark); color: white; text-align: center; border-radius: var(--radius-lg) var(--radius-lg) 0 0; margin-top: 4rem; }
+        .cta-title { color: white; }
+        .cta-subtitle { color: rgba(255,255,255,0.8); margin-bottom: 2.5rem; }
+
+        /* Footer */
+        .footer { background: #02120a; color: white; padding: 4rem 2rem 2rem; }
+        .footer-content { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem; margin-bottom: 3rem; }
+        .footer-brand .logo { color: white; margin-bottom: 1rem; }
+        .footer-tagline { color: rgba(255,255,255,0.6); font-size: 0.95rem; }
+        .footer-column h4 { font-weight: 700; margin-bottom: 1.5rem; font-size: 1.1rem; }
+        .footer-column a { display: block; color: rgba(255,255,255,0.6); text-decoration: none; margin-bottom: 0.75rem; transition: 0.2s; }
+        .footer-column a:hover { color: white; }
+        .footer-bottom { text-align: center; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.4); font-size: 0.85rem; }
+
+        /* Animations */
+        .animate-in { animation: fadeUp 0.8s forwards ease-out; opacity: 0; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title { font-size: 2.5rem; }
+            .hero-stats { flex-direction: column; gap: 2rem; }
+            .about-content, .footer-content { grid-template-columns: 1fr; }
+            .about-visual { display: none; }
+            .nav-links { display: none; flex-direction: column; position: absolute; top: 100%; left: 0; width: 100%; background: white; padding: 2rem; box-shadow: var(--shadow-sm); }
+            .nav-links.active { display: flex; }
+            .hamburger { display: flex; }
+        }
+    </style>
 </head>
 <body>
-    <!-- Navigation -->
     <nav class="navbar">
         <div class="nav-container">
-            <div class="logo">
-                <span class="logo-icon">💰</span>
-                <span class="logo-text">FinTrack</span>
-            </div>
+            <a href="#" class="logo">
+                <span style="color: var(--brand-primary); font-size: 1.5rem;">❖</span>
+                FinTrack
+            </a>
             <div class="nav-links">
                 <a href="#features" class="nav-link">Features</a>
                 <a href="#about" class="nav-link">About</a>
-                <a href="{{ url_for('login_page') }}" class="btn-nav-login">Login</a>
-                <a href="{{ url_for('register_page') }}" class="btn-nav-register">Get Started</a>
+                <a href="{{ url_for('login_page') }}" class="btn-nav-login">Sign In</a>
+                <a href="{{ url_for('register_page') }}" class="btn-nav-register">Open Account</a>
             </div>
             <div class="hamburger" onclick="toggleMenu()">
-                <span></span>
-                <span></span>
-                <span></span>
+                <span></span><span></span><span></span>
             </div>
         </div>
     </nav>
 
-    <!-- Hero Section -->
     <section class="hero">
-        <div class="hero-background">
-            <div class="floating-shape shape-1"></div>
-            <div class="floating-shape shape-2"></div>
-            <div class="floating-shape shape-3"></div>
-            <div class="floating-shape shape-4"></div>
-        </div>
-        
-        <div class="hero-content">
+        <div class="hero-content animate-in">
             <h1 class="hero-title">
-                <span class="title-line">Manage Your</span>
-                <span class="title-line gradient-text">Business Finances</span>
-                <span class="title-line">With Confidence</span>
+                Global overview of<br>
+                <span class="gradient-text">your finances.</span>
             </h1>
             <p class="hero-subtitle">
-                Enterprise-grade expense management and payroll system designed for modern businesses
+                Monitor your enterprise expenses, payroll, and departmental budgets securely in real-time. Built for modern businesses.
             </p>
             <div class="hero-buttons">
-                <a href="{{ url_for('register_page') }}" class="btn-primary">
-                    Start Free Trial
-                    <span class="btn-arrow">→</span>
-                </a>
-                <a href="{{ url_for('login_page') }}" class="btn-secondary">
-                    Sign In
-                </a>
+                <a href="{{ url_for('register_page') }}" class="btn-primary">Get Started →</a>
+                <a href="{{ url_for('login_page') }}" class="btn-secondary">Client Login</a>
             </div>
             
-            <!-- Stats -->
             <div class="hero-stats">
                 <div class="stat-item">
-                    <div class="stat-number">99.9%</div>
-                    <div class="stat-label">Uptime</div>
+                    <div class="stat-number">99.9%</div><div class="stat-label">Uptime</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-number">500+</div>
-                    <div class="stat-label">Companies</div>
+                    <div class="stat-number">$2B+</div><div class="stat-label">Managed</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-number">24/7</div>
-                    <div class="stat-label">Support</div>
+                    <div class="stat-number">24/7</div><div class="stat-label">Support</div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Features Section -->
-    <section id="features" class="features">
+    <section id="features" class="features container">
+        <div class="section-header animate-in">
+            <h2 class="section-title">Enterprise Features</h2>
+            <p class="section-subtitle">Everything you need to scale your operations securely.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card animate-in">
+                <div class="feature-icon">📊</div>
+                <h3 class="feature-title">Real-time Dashboard</h3>
+                <p class="feature-description">Monitor your expenses, budgets, and financial health in real-time with intuitive, bank-grade visualizations.</p>
+            </div>
+            <div class="feature-card animate-in">
+                <div class="feature-icon">💳</div>
+                <h3 class="feature-title">Smart Workflows</h3>
+                <p class="feature-description">Submit, approve, and track expenses effortlessly with automated routing and instant notifications.</p>
+            </div>
+            <div class="feature-card animate-in">
+                <div class="feature-icon">🔒</div>
+                <h3 class="feature-title">Secure & Compliant</h3>
+                <p class="feature-description">Bank-level security with rigid role-based access control and immutable audit trails for every transaction.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="container about-content animate-in">
+        <div>
+            <h2 class="section-title">Why trust FinTrack?</h2>
+            <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 2rem;">
+                FinTrack is built for modern enterprises that need powerful financial control without the clunky legacy interfaces.
+            </p>
+            <ul class="about-list">
+                <li class="about-list-item"><span class="check-icon">✓</span> Bank-grade security and encryption</li>
+                <li class="about-list-item"><span class="check-icon">✓</span> Automated compliance reporting</li>
+                <li class="about-list-item"><span class="check-icon">✓</span> Millisecond-fast real-time insights</li>
+            </ul>
+            <a href="{{ url_for('register_page') }}" class="btn-primary" style="margin-top: 1rem;">Start Free Trial</a>
+        </div>
+        <div class="about-visual">
+            <div class="visual-card card-1">
+                <div class="feature-icon" style="margin-bottom: 0.5rem; width: 40px; height: 40px; font-size: 1.2rem;">🏦</div>
+                <div class="card-title">Corporate Budget</div>
+                <div class="card-value">$330,000</div>
+            </div>
+            <div class="visual-card card-2">
+                <div class="feature-icon" style="margin-bottom: 0.5rem; width: 40px; height: 40px; font-size: 1.2rem;">⏳</div>
+                <div class="card-title">Pending Approvals</div>
+                <div class="card-value">24</div>
+            </div>
+            <div class="visual-card card-3">
+                <div class="feature-icon" style="margin-bottom: 0.5rem; width: 40px; height: 40px; font-size: 1.2rem;">✅</div>
+                <div class="card-title">Cleared Funds</div>
+                <div class="card-value">$45,230</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta animate-in">
         <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">Powerful Features</h2>
-                <p class="section-subtitle">Everything you need to manage your business finances</p>
-            </div>
-            
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">📊</div>
-                    <h3 class="feature-title">Real-time Dashboard</h3>
-                    <p class="feature-description">Monitor your expenses, budgets, and financial health in real-time with intuitive visualizations</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">💳</div>
-                    <h3 class="feature-title">Expense Tracking</h3>
-                    <p class="feature-description">Submit, approve, and track expenses effortlessly with automated workflows and notifications</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">💰</div>
-                    <h3 class="feature-title">Payroll Management</h3>
-                    <p class="feature-description">Automate payroll processing with tax calculations and compliance built right in</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">🔒</div>
-                    <h3 class="feature-title">Secure & Compliant</h3>
-                    <p class="feature-description">Bank-level security with role-based access control and complete audit trails</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">📈</div>
-                    <h3 class="feature-title">Budget Control</h3>
-                    <p class="feature-description">Set department budgets and get alerts when spending approaches limits</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">⚡</div>
-                    <h3 class="feature-title">Lightning Fast</h3>
-                    <p class="feature-description">Optimized performance ensures your team stays productive without delays</p>
-                </div>
-            </div>
+            <h2 class="section-title cta-title">Ready to elevate your finances?</h2>
+            <p class="cta-subtitle">Join top-tier companies already managing capital with FinTrack.</p>
+            <a href="{{ url_for('register_page') }}" class="btn-primary" style="background: white; color: var(--brand-dark);">Open an Account →</a>
         </div>
     </section>
 
-    <!-- About Section -->
-    <section id="about" class="about">
-        <div class="container">
-            <div class="about-content">
-                <div class="about-text">
-                    <h2 class="section-title">Why Choose FinTrack?</h2>
-                    <p class="about-description">
-                        FinTrack is built for modern businesses that need powerful financial management without the complexity. Our platform combines ease of use with enterprise-grade features.
-                    </p>
-                    <ul class="about-list">
-                        <li class="about-list-item">
-                            <span class="check-icon">✓</span>
-                            <span>Easy to use interface for all team members</span>
-                        </li>
-                        <li class="about-list-item">
-                            <span class="check-icon">✓</span>
-                            <span>Automated workflows save hours every week</span>
-                        </li>
-                        <li class="about-list-item">
-                            <span class="check-icon">✓</span>
-                            <span>Real-time insights for better decision making</span>
-                        </li>
-                        <li class="about-list-item">
-                            <span class="check-icon">✓</span>
-                            <span>Scalable solution that grows with your business</span>
-                        </li>
-                    </ul>
-                    <a href="{{ url_for('register_page') }}" class="btn-primary">Get Started Now</a>
-                </div>
-                <div class="about-visual">
-                    <div class="visual-card card-1">
-                        <div class="card-icon">💰</div>
-                        <div class="card-title">Total Budget</div>
-                        <div class="card-value">$330,000</div>
-                    </div>
-                    <div class="visual-card card-2">
-                        <div class="card-icon">📊</div>
-                        <div class="card-title">Expenses</div>
-                        <div class="card-value">24 Pending</div>
-                    </div>
-                    <div class="visual-card card-3">
-                        <div class="card-icon">✅</div>
-                        <div class="card-title">Approved</div>
-                        <div class="card-value">$45,230</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- CTA Section -->
-    <section class="cta">
-        <div class="container">
-            <div class="cta-content">
-                <h2 class="cta-title">Ready to Transform Your Financial Management?</h2>
-                <p class="cta-subtitle">Join hundreds of companies already using FinTrack</p>
-                <div class="cta-buttons">
-                    <a href="{{ url_for('register_page') }}" class="btn-primary btn-large">
-                        Start Free Trial
-                        <span class="btn-arrow">→</span>
-                    </a>
-                    <a href="{{ url_for('login_page') }}" class="btn-secondary btn-large">
-                        Sign In
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
     <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-brand">
-                    <div class="logo">
-                        <span class="logo-icon">💰</span>
-                        <span class="logo-text">FinTrack</span>
-                    </div>
-                    <p class="footer-tagline">Enterprise Expense Management</p>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <div class="logo">
+                    <span style="color: var(--brand-accent); font-size: 1.5rem;">❖</span>
+                    FinTrack
                 </div>
-                <div class="footer-links">
-                    <div class="footer-column">
-                        <h4>Product</h4>
-                        <a href="#features">Features</a>
-                        <a href="#about">About</a>
-                        <a href="#">Pricing</a>
-                    </div>
-                    <div class="footer-column">
-                        <h4>Company</h4>
-                        <a href="#">About Us</a>
-                        <a href="#">Contact</a>
-                        <a href="#">Careers</a>
-                    </div>
-                    <div class="footer-column">
-                        <h4>Legal</h4>
-                        <a href="#">Privacy</a>
-                        <a href="#">Terms</a>
-                        <a href="#">Security</a>
-                    </div>
-                </div>
+                <p class="footer-tagline">Enterprise Financial Control.</p>
             </div>
-            <div class="footer-bottom">
-                <p>&copy; 2026 FinTrack. All rights reserved.</p>
+            <div class="footer-column">
+                <h4>Platform</h4>
+                <a href="#features">Features</a><a href="#">Security</a><a href="#">Pricing</a>
             </div>
+            <div class="footer-column">
+                <h4>Company</h4>
+                <a href="#">About Us</a><a href="#">Contact</a><a href="#">Careers</a>
+            </div>
+            <div class="footer-column">
+                <h4>Legal</h4>
+                <a href="#">Privacy Policy</a><a href="#">Terms of Service</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 FinTrack. All rights reserved.</p>
         </div>
     </footer>
 
     <script>
-        // Mobile menu toggle
         function toggleMenu() {
             const navLinks = document.querySelector('.nav-links');
             const hamburger = document.querySelector('.hamburger');
             navLinks.classList.toggle('active');
             hamburger.classList.toggle('active');
         }
-
-        // Smooth scroll for anchor links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            });
-        });
-
-        // Navbar scroll effect
         window.addEventListener('scroll', function() {
             const navbar = document.querySelector('.navbar');
-            if (window.scrollY > 50) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
+            if (window.scrollY > 50) navbar.classList.add('scrolled');
+            else navbar.classList.remove('scrolled');
         });
-
-        // Animate elements on scroll
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-
         const observer = new IntersectionObserver(function(entries) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('animate-in');
-                }
-            });
-        }, observerOptions);
-
-        document.querySelectorAll('.feature-card, .about-text, .about-visual').forEach(el => {
-            observer.observe(el);
-        });
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('animate-in'); });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        document.querySelectorAll('.animate-in').forEach(el => { el.classList.remove('animate-in'); observer.observe(el); });
     </script>
 </body>
 </html>

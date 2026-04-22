@@ -1,65 +1,106 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="payroll-container">
+<style>
+    /* Payroll Specific Styles */
+    .payroll-container { max-width: 1400px; margin: 0 auto; }
+    
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .page-header h2 { font-size: 1.75rem; font-weight: 800; color: var(--brand-dark); letter-spacing: -0.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    
+    .card { background: var(--bg-surface); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); transition: var(--transition); }
+    .card:hover { box-shadow: var(--shadow-md); border-color: var(--brand-light); }
+    .card-header { margin-bottom: 1.5rem; }
+    .card-header h3 { font-size: 1.1rem; font-weight: 700; color: var(--brand-dark); display: flex; align-items: center; gap: 0.5rem; }
+
+    /* Stats Grid */
+    .salary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .stat-box { background: var(--bg-body); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-light); }
+    .stat-box span { display: block; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; }
+    .stat-box strong { display: block; font-size: 1.5rem; font-weight: 800; color: var(--brand-dark); }
+
+    /* Tax Info Callout */
+    .tax-info-card { background: var(--brand-dark); color: white; border: none; position: relative; overflow: hidden; }
+    .tax-info-card::before { content: ''; position: absolute; top: -50%; right: -20%; width: 300px; height: 300px; background: radial-gradient(circle, rgba(34, 197, 94, 0.15) 0%, transparent 70%); border-radius: 50%; }
+    .tax-info { position: relative; z-index: 2; line-height: 1.7; font-size: 0.95rem; color: rgba(255,255,255,0.85); }
+    .tax-info p { margin-bottom: 1rem; }
+    .tax-info p:last-child { margin-bottom: 0; }
+    .tax-highlight { display: inline-block; padding: 0.2rem 0.6rem; background: rgba(255,255,255,0.1); border-radius: 6px; color: white; font-weight: 600; margin-top: 0.5rem; border: 1px solid rgba(255,255,255,0.2); }
+
+    /* Modern Table */
+    .payroll-history { padding: 0; overflow: hidden; }
+    .payroll-history .card-header { padding: 1.5rem 1.5rem 0; margin-bottom: 1rem; }
+    .table-responsive { width: 100%; overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; text-align: left; }
+    .table th { padding: 1rem 1.5rem; background: var(--bg-body); color: var(--text-muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-light); }
+    .table td { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-light); vertical-align: middle; font-size: 0.95rem; color: var(--text-main); transition: background 0.2s; }
+    .table tbody tr:hover td { background: var(--bg-body); }
+    .table tbody tr:last-child td { border-bottom: none; }
+</style>
+
+<div class="payroll-container fade-in">
     <div class="page-header">
         <h2>Payroll Management</h2>
         {% if session.user_role == 'admin' %}
-        <button onclick="generatePayroll()" class="btn btn-primary">
-            🚀 Generate Monthly Payroll
+        <button onclick="generatePayroll()" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 12px rgba(15, 76, 58, 0.2);">
+            <span style="font-size: 1.1rem;">⚡</span> Execute Payroll Run
         </button>
         {% endif %}
     </div>
 
-    <div class="payroll-stats grid grid-2">
+    <div class="payroll-stats grid-2">
         <div class="card">
             <div class="card-header">
-                <h3>Salary Overview</h3>
+                <h3><span style="color: var(--brand-primary);">💳</span> Salary Overview</h3>
             </div>
             <div class="salary-stats" id="salary-stats">
-                <div>Loading salary information...</div>
+                <div style="color: var(--text-muted); padding: 1rem;">Loading salary information...</div>
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-header">
-                <h3>Tax Information</h3>
+        <div class="card tax-info-card">
+            <div class="card-header" style="border: none; margin-bottom: 1rem;">
+                <h3 style="color: white;"><span style="color: var(--brand-accent);">⚖️</span> Compliance & Tax</h3>
             </div>
             <div class="tax-info">
-                <p>Employees earning above $60,000 are subject to 12% tax deduction.</p>
-                <p>Below this threshold, no tax is applied.</p>
+                <p>Enterprise tax regulations automatically apply a <strong>12% deduction</strong> to the portion of salaries exceeding the statutory threshold.</p>
+                <div class="tax-highlight">Threshold: $60,000/yr</div>
+                <p style="margin-top: 1rem; font-size: 0.85rem; color: rgba(255,255,255,0.6);">Base compensation below this bracket remains untaxed at the organizational level.</p>
             </div>
         </div>
     </div>
 
-    <div class="payroll-history card">
+    <div class="card payroll-history fade-in" style="animation-delay: 0.2s;">
         <div class="card-header">
-            <h3>Payroll History</h3>
+            <h3><span style="color: var(--brand-primary);">📑</span> Disbursement History</h3>
         </div>
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Period</th>
-                    <th>Gross Salary</th>
-                    <th>Tax</th>
-                    <th>Net Salary</th>
-                    <th>Processed</th>
-                </tr>
-            </thead>
-            <tbody id="payroll-tbody">
-                <tr>
-                    <td colspan="5" style="text-align: center;">Loading payroll history...</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Pay Period</th>
+                        <th>Gross Salary</th>
+                        <th>Tax Deducted</th>
+                        <th>Net Transfer</th>
+                        <th>Processed Date</th>
+                    </tr>
+                </thead>
+                <tbody id="payroll-tbody">
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">Loading ledger...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
 <script>
+// Logic remains identical, HTML generation is updated to match the new UI
 class PayrollManager {
-    constructor() {
-        this.init();
-    }
+    constructor() { this.init(); }
 
     async init() {
         await this.loadPayrollHistory();
@@ -71,9 +112,7 @@ class PayrollManager {
             const response = await fetch('/api/payroll/history');
             const payroll = await response.json();
             this.renderPayrollHistory(payroll);
-        } catch (error) {
-            console.error('Error loading payroll history:', error);
-        }
+        } catch (error) { console.error('Error loading payroll history:', error); }
     }
 
     async loadSalaryStats() {
@@ -81,26 +120,27 @@ class PayrollManager {
             const response = await fetch('/api/payroll/stats');
             const stats = await response.json();
             this.renderSalaryStats(stats);
-        } catch (error) {
-            console.error('Error loading salary stats:', error);
-        }
+        } catch (error) { console.error('Error loading salary stats:', error); }
     }
 
     renderPayrollHistory(payroll) {
         const tbody = document.getElementById('payroll-tbody');
-        
         if (payroll.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No payroll records found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">No payroll disbursements found for this account.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = payroll.map(record => `
-            <tr class="fade-in">
-                <td>${new Date(record.pay_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</td>
-                <td>$${parseFloat(record.gross_salary).toLocaleString()}</td>
-                <td>$${parseFloat(record.tax_amount).toLocaleString()}</td>
-                <td><strong>$${parseFloat(record.net_salary).toLocaleString()}</strong></td>
-                <td>${new Date(record.processed_at).toLocaleDateString()}</td>
+        tbody.innerHTML = payroll.map((record, index) => `
+            <tr style="animation: slideUp 0.3s ease forwards; animation-delay: ${index * 0.05}s; opacity: 0;">
+                <td><strong style="color: var(--brand-dark);">${new Date(record.pay_period).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</strong></td>
+                <td style="color: var(--text-muted);">$${parseFloat(record.gross_salary).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                <td style="color: #ef4444;">-$${parseFloat(record.tax_amount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                <td>
+                    <div style="display: inline-block; padding: 0.35rem 0.85rem; background: var(--brand-light); color: var(--brand-primary); border-radius: 99px; font-weight: 800;">
+                        $${parseFloat(record.net_salary).toLocaleString('en-US', {minimumFractionDigits: 2})}
+                    </div>
+                </td>
+                <td style="color: var(--text-muted); font-size: 0.85rem;">${new Date(record.processed_at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}</td>
             </tr>
         `).join('');
     }
@@ -108,82 +148,39 @@ class PayrollManager {
     renderSalaryStats(stats) {
         const statsDiv = document.getElementById('salary-stats');
         statsDiv.innerHTML = `
-            <div class="stat-item">
-                <span>Current Salary:</span>
-                <strong>$${stats.current_salary.toLocaleString()}</strong>
+            <div class="stat-box">
+                <span>Base Compensation</span>
+                <strong>$${parseFloat(stats.current_salary).toLocaleString()}</strong>
             </div>
-            <div class="stat-item">
-                <span>Tax Rate:</span>
-                <strong>${stats.tax_rate}%</strong>
+            <div class="stat-box">
+                <span>Effective Tax Rate</span>
+                <strong style="color: #ef4444;">${stats.tax_rate}%</strong>
             </div>
-            <div class="stat-item">
-                <span>Next Net Salary:</span>
-                <strong>$${stats.next_net_salary.toLocaleString()}</strong>
+            <div class="stat-box" style="grid-column: span 2; background: var(--brand-light); border-color: var(--brand-accent);">
+                <span>Projected Net Salary</span>
+                <strong style="color: var(--brand-primary); font-size: 2.25rem;">$${parseFloat(stats.next_net_salary).toLocaleString()}</strong>
             </div>
-            <div class="stat-item">
-                <span>Last Payment:</span>
-                <strong>${stats.last_payment ? new Date(stats.last_payment).toLocaleDateString() : 'Never'}</strong>
+            <div style="grid-column: span 2; text-align: right; font-size: 0.85rem; color: var(--text-muted);">
+                Last verified payment: <span style="font-weight: 600;">${stats.last_payment ? new Date(stats.last_payment).toLocaleDateString() : 'No prior records'}</span>
             </div>
         `;
     }
 }
 
 async function generatePayroll() {
-    if (!confirm('Generate payroll for current month? This action cannot be undone.')) {
-        return;
-    }
+    if (!confirm('Authorize mass payroll disbursement? This action will process transactions and cannot be undone.')) return;
 
     try {
-        const response = await fetch('/api/payroll/generate', {
-            method: 'POST'
-        });
-
+        const response = await fetch('/api/payroll/generate', { method: 'POST' });
         if (response.ok) {
-            app.showNotification('Payroll generated successfully!', 'success');
+            app.showNotification('Payroll disbursed successfully.', 'success');
             payrollManager.loadPayrollHistory();
         } else {
-            app.showNotification('Error generating payroll', 'error');
+            app.showNotification('System error executing payroll.', 'error');
         }
-    } catch (error) {
-        app.showNotification('Error generating payroll', 'error');
-    }
+    } catch (error) { app.showNotification('Connection error executing payroll.', 'error'); }
 }
 
-// Initialize payroll manager
 const payrollManager = new PayrollManager();
 </script>
-
-<style>
-.payroll-container {
-    padding: 1rem;
-}
-
-.salary-stats {
-    padding: 1rem 0;
-}
-
-.stat-item {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.stat-item:last-child {
-    border-bottom: none;
-}
-
-.stat-item strong {
-    color: var(--emerald);
-}
-
-.tax-info {
-    padding: 1rem 0;
-    line-height: 1.6;
-}
-
-.tax-info p {
-    margin-bottom: 0.5rem;
-}
-</style>
 {% endblock %}

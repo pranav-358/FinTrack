@@ -1,87 +1,148 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="expenses-container">
+<style>
+    /* Expenses Specific Styles */
+    .expenses-container { max-width: 1400px; margin: 0 auto; }
+    
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .page-header h2 { font-size: 1.75rem; font-weight: 800; color: var(--brand-dark); letter-spacing: -0.5px; }
+
+    .card { background: var(--bg-surface); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); margin-bottom: 1.5rem; }
+    
+    /* Filters */
+    .filter-controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; background: var(--bg-body); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-light); }
+    .form-input { padding: 0.75rem 1rem; border: 1px solid var(--border-light); border-radius: var(--radius-md); font-size: 0.95rem; background: white; color: var(--text-main); outline: none; transition: var(--transition); }
+    .form-input:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px var(--brand-light); }
+
+    /* Modern Table */
+    .expenses-table { padding: 0; overflow: hidden; } /* Remove padding for edge-to-edge table */
+    .table-header { padding: 1.5rem; border-bottom: 1px solid var(--border-light); }
+    .table-header h3 { font-size: 1.1rem; font-weight: 700; color: var(--brand-dark); }
+    
+    .table-responsive { width: 100%; overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; text-align: left; }
+    .table th { padding: 1rem 1.5rem; background: var(--bg-body); color: var(--text-muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-light); }
+    .table td { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-light); vertical-align: middle; font-size: 0.95rem; color: var(--text-main); transition: background 0.2s; }
+    .table tbody tr:hover td { background: var(--bg-body); }
+    .table tbody tr:last-child td { border-bottom: none; }
+
+    /* Badges */
+    .status-badge { padding: 0.35rem 0.85rem; border-radius: var(--radius-pill); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-block; }
+    .status-pending { background: #fef9c3; color: #854d0e; }
+    .status-approved { background: #dcfce7; color: #166534; }
+    .status-rejected { background: #fee2e2; color: #991b1b; }
+
+    /* Action Buttons */
+    .action-buttons-inline { display: flex; gap: 0.5rem; }
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: var(--radius-pill); font-weight: 600; cursor: pointer; border: none; transition: var(--transition); }
+    .btn-success { background-color: var(--brand-light); color: var(--brand-primary); }
+    .btn-success:hover { background-color: var(--brand-accent); color: white; }
+    .btn-danger { background-color: #fee2e2; color: #dc2626; }
+    .btn-danger:hover { background-color: #ef4444; color: white; }
+
+    /* Modal - Bank Grade */
+    .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(6, 36, 21, 0.4); backdrop-filter: blur(4px); }
+    .modal-content { background-color: white; margin: 8% auto; border-radius: var(--radius-lg); width: 90%; max-width: 450px; box-shadow: var(--shadow-md); animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); overflow: hidden; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .modal-header { padding: 1.5rem 2rem; background: var(--bg-body); border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 1.2rem; font-weight: 800; color: var(--brand-dark); }
+    .close { font-size: 1.5rem; color: var(--text-muted); cursor: pointer; transition: 0.2s; line-height: 1; }
+    .close:hover { color: var(--brand-dark); transform: scale(1.1); }
+    
+    .modal-body { padding: 2rem; }
+    .form-group { margin-bottom: 1.5rem; }
+    .form-label { display: block; font-weight: 600; color: var(--brand-dark); margin-bottom: 0.5rem; font-size: 0.9rem; }
+    .form-actions { display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2.5rem; }
+</style>
+
+<div class="expenses-container fade-in">
     <div class="page-header">
         <h2>Expense Management</h2>
-        <button onclick="showExpenseModal()" class="btn btn-primary">
-            ➕ New Expense
+        <button onclick="showExpenseModal()" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-size: 1.2rem;">+</span> Create Transfer
         </button>
     </div>
 
-    <div class="filters-card card">
-        <h3>Filter Expenses</h3>
+    <div class="card">
         <div class="filter-controls">
-            <select id="status-filter" class="form-input">
-                <option value="">All Status</option>
+            <select id="status-filter" class="form-input" style="min-width: 150px;">
+                <option value="">All Statuses</option>
                 <option value="Pending">Pending</option>
                 <option value="Approved">Approved</option>
                 <option value="Rejected">Rejected</option>
             </select>
             
-            <input type="date" id="date-from" class="form-input" placeholder="From Date">
-            <input type="date" id="date-to" class="form-input" placeholder="To Date">
+            <input type="date" id="date-from" class="form-input" title="From Date">
+            <span style="color: var(--text-muted); font-size: 0.9rem;">to</span>
+            <input type="date" id="date-to" class="form-input" title="To Date">
             
-            <button onclick="applyFilters()" class="btn btn-secondary">Apply Filters</button>
-            <button onclick="clearFilters()" class="btn">Clear</button>
+            <div style="margin-left: auto; display: flex; gap: 0.5rem;">
+                <button onclick="clearFilters()" class="btn btn-secondary">Reset</button>
+                <button onclick="applyFilters()" class="btn btn-primary">Filter Records</button>
+            </div>
         </div>
     </div>
 
-    <div class="expenses-table card">
-        <div class="card-header">
-            <h3>Expense Records</h3>
+    <div class="card expenses-table">
+        <div class="table-header">
+            <h3>Transaction Ledger</h3>
         </div>
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Employee</th>
-                    <th>Department</th>
-                    <th>Amount</th>
-                    <th>Description</th>
-                    <th>Status</th>
-                    <th>Submitted</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="expenses-tbody">
-                <tr>
-                    <td colspan="8" style="text-align: center;">Loading expenses...</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ref ID</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Amount</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="expenses-tbody">
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 3rem; color: var(--text-muted);">Loading ledger...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
-<!-- Expense Modal -->
 <div id="expense-modal" class="modal">
     <div class="modal-content">
         <div class="modal-header">
-            <h3>Submit New Expense</h3>
+            <h3>New Expense Claim</h3>
             <span class="close" onclick="closeModal()">&times;</span>
         </div>
         <form id="expense-form" class="modal-body">
             <div class="form-group">
-                <label class="form-label">Amount ($)</label>
-                <input type="number" step="0.01" min="0" name="amount" class="form-input" required 
-                       placeholder="Enter amount">
+                <label class="form-label">Requested Amount (USD)</label>
+                <div style="position: relative;">
+                    <span style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-weight: 600;">$</span>
+                    <input type="number" step="0.01" min="0" name="amount" class="form-input" required placeholder="0.00" style="padding-left: 2rem;">
+                </div>
             </div>
             
             <div class="form-group">
-                <label class="form-label">Description</label>
-                <textarea name="description" class="form-input" rows="3" required 
-                          placeholder="Describe the expense purpose"></textarea>
+                <label class="form-label">Justification / Description</label>
+                <textarea name="description" class="form-input" rows="4" required placeholder="Provide details for compliance..."></textarea>
             </div>
             
             <div class="form-actions">
-                <button type="button" onclick="closeModal()" class="btn">Cancel</button>
-                <button type="submit" class="btn btn-primary">Submit Expense</button>
+                <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit for Approval</button>
             </div>
         </form>
     </div>
 </div>
 
 <script>
+// Logic remains identical, HTML generation for the table rows is updated
 class ExpensesManager {
     constructor() {
         this.currentFilters = {};
@@ -111,39 +172,33 @@ class ExpensesManager {
             const expenses = await response.json();
             
             this.renderExpenses(expenses);
-        } catch (error) {
-            console.error('Error loading expenses:', error);
-        }
+        } catch (error) { console.error('Error loading expenses:', error); }
     }
 
     renderExpenses(expenses) {
         const tbody = document.getElementById('expenses-tbody');
         
         if (expenses.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No expenses found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 3rem; color: var(--text-muted);">No transaction records found matching criteria.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = expenses.map(expense => `
-            <tr class="fade-in">
-                <td>${expense.expense_id}</td>
-                <td>${expense.first_name} ${expense.last_name}</td>
+        tbody.innerHTML = expenses.map((expense, index) => `
+            <tr style="animation: slideUp 0.3s ease forwards; animation-delay: ${index * 0.05}s; opacity: 0;">
+                <td style="font-family: monospace; color: var(--text-muted);">#${expense.expense_id.toString().padStart(4, '0')}</td>
+                <td><strong style="color: var(--brand-dark);">${expense.first_name} ${expense.last_name}</strong></td>
                 <td>${expense.department_name}</td>
-                <td>$${parseFloat(expense.amount).toFixed(2)}</td>
-                <td>${expense.description}</td>
+                <td><strong style="color: var(--text-main);">$${parseFloat(expense.amount).toLocaleString('en-US', {minimumFractionDigits: 2})}</strong></td>
+                <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${expense.description}">${expense.description}</td>
                 <td><span class="status-badge status-${expense.status.toLowerCase()}">${expense.status}</span></td>
-                <td>${new Date(expense.submission_date).toLocaleDateString()}</td>
+                <td style="color: var(--text-muted); font-size: 0.85rem;">${new Date(expense.submission_date).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}</td>
                 <td>
                     ${expense.status === 'Pending' && (userRole === 'admin' || userRole === 'manager') ? 
                     `<div class="action-buttons-inline">
-                        <button class="btn btn-sm btn-success" onclick="expensesManager.approveExpense(${expense.expense_id})">
-                            ✓ Approve
-                        </button>
-                        <button class="btn btn-sm btn-danger" onclick="expensesManager.rejectExpense(${expense.expense_id})">
-                            ✗ Reject
-                        </button>
+                        <button class="btn-sm btn-success" onclick="expensesManager.approveExpense(${expense.expense_id})">Approve</button>
+                        <button class="btn-sm btn-danger" onclick="expensesManager.rejectExpense(${expense.expense_id})">Reject</button>
                     </div>` : 
-                    expense.approval_date ? new Date(expense.approval_date).toLocaleDateString() : '-'}
+                    `<span style="color: var(--text-muted); font-size: 0.85rem;">${expense.approval_date ? new Date(expense.approval_date).toLocaleDateString() : '—'}</span>`}
                 </td>
             </tr>
         `).join('');
@@ -151,17 +206,12 @@ class ExpensesManager {
 
     async submitExpense() {
         const formData = new FormData(document.getElementById('expense-form'));
-        const data = {
-            amount: parseFloat(formData.get('amount')),
-            description: formData.get('description')
-        };
+        const data = { amount: parseFloat(formData.get('amount')), description: formData.get('description') };
 
         try {
             const response = await fetch('/api/expenses', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
 
@@ -169,45 +219,31 @@ class ExpensesManager {
                 closeModal();
                 document.getElementById('expense-form').reset();
                 await this.loadExpenses(this.currentFilters);
-                app.showNotification('Expense submitted successfully!', 'success');
+                app.showNotification('Expense submitted for review!', 'success');
             }
-        } catch (error) {
-            app.showNotification('Error submitting expense', 'error');
-        }
+        } catch (error) { app.showNotification('Error submitting expense', 'error'); }
     }
 
     async approveExpense(expenseId) {
-        if (!confirm('Are you sure you want to approve this expense?')) return;
-        
+        if (!confirm('Authorize this expense clearing?')) return;
         try {
-            const response = await fetch(`/api/expenses/${expenseId}/approve`, {
-                method: 'POST'
-            });
-
+            const response = await fetch(`/api/expenses/${expenseId}/approve`, { method: 'POST' });
             if (response.ok) {
                 await this.loadExpenses(this.currentFilters);
-                app.showNotification('Expense approved!', 'success');
+                app.showNotification('Funds cleared successfully.', 'success');
             }
-        } catch (error) {
-            app.showNotification('Error approving expense', 'error');
-        }
+        } catch (error) { app.showNotification('Error approving expense', 'error'); }
     }
 
     async rejectExpense(expenseId) {
-        if (!confirm('Are you sure you want to reject this expense?')) return;
-        
+        if (!confirm('Decline this expense request?')) return;
         try {
-            const response = await fetch(`/api/expenses/${expenseId}/reject`, {
-                method: 'POST'
-            });
-
+            const response = await fetch(`/api/expenses/${expenseId}/reject`, { method: 'POST' });
             if (response.ok) {
                 await this.loadExpenses(this.currentFilters);
-                app.showNotification('Expense rejected!', 'success');
+                app.showNotification('Expense request declined.', 'success');
             }
-        } catch (error) {
-            app.showNotification('Error rejecting expense', 'error');
-        }
+        } catch (error) { app.showNotification('Error rejecting expense', 'error'); }
     }
 
     applyFilters() {
@@ -216,7 +252,6 @@ class ExpensesManager {
             date_from: document.getElementById('date-from').value,
             date_to: document.getElementById('date-to').value
         };
-        
         this.loadExpenses(this.currentFilters);
     }
 
@@ -224,155 +259,16 @@ class ExpensesManager {
         document.getElementById('status-filter').value = '';
         document.getElementById('date-from').value = '';
         document.getElementById('date-to').value = '';
-        
         this.currentFilters = {};
         this.loadExpenses();
     }
 }
 
-// Global functions for modal
-function showExpenseModal() {
-    document.getElementById('expense-modal').style.display = 'block';
-}
+// Global modal handling
+function showExpenseModal() { document.getElementById('expense-modal').style.display = 'block'; }
+function closeModal() { document.getElementById('expense-modal').style.display = 'none'; }
+window.onclick = function(event) { if (event.target === document.getElementById('expense-modal')) closeModal(); }
 
-function closeModal() {
-    document.getElementById('expense-modal').style.display = 'none';
-}
-
-// Initialize expenses manager
 const expensesManager = new ExpensesManager();
-
-// Close modal when clicking outside
-window.onclick = function(event) {
-    const modal = document.getElementById('expense-modal');
-    if (event.target === modal) {
-        closeModal();
-    }
-}
 </script>
-
-<style>
-.expenses-container {
-    padding: 1rem;
-}
-
-.page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
-}
-
-.filters-card {
-    margin-bottom: 2rem;
-}
-
-.filter-controls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1rem;
-    align-items: end;
-}
-
-.modal {
-    display: none;
-    position: fixed;
-    z-index: 1000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0,0,0,0.5);
-}
-
-.modal-content {
-    background-color: white;
-    margin: 10% auto;
-    padding: 0;
-    border-radius: 12px;
-    width: 90%;
-    max-width: 500px;
-    animation: slide-up 0.3s ease;
-}
-
-.modal-header {
-    padding: 1.5rem;
-    border-bottom: 1px solid #e2e8f0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.modal-body {
-    padding: 1.5rem;
-}
-
-.form-actions {
-    display: flex;
-    gap: 1rem;
-    justify-content: flex-end;
-    margin-top: 2rem;
-}
-
-.close {
-    font-size: 2rem;
-    cursor: pointer;
-    color: var(--slate);
-}
-
-.close:hover {
-    color: var(--navy);
-}
-
-.btn-sm {
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
-}
-
-.action-buttons-inline {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-
-.btn-success {
-    background-color: #10b981;
-    color: white;
-}
-
-.btn-success:hover {
-    background-color: #059669;
-}
-
-.btn-danger {
-    background-color: #ef4444;
-    color: white;
-}
-
-.btn-danger:hover {
-    background-color: #dc2626;
-}
-
-.status-badge {
-    padding: 0.25rem 0.75rem;
-    border-radius: 12px;
-    font-size: 0.875rem;
-    font-weight: 500;
-}
-
-.status-pending {
-    background-color: #fef3c7;
-    color: #92400e;
-}
-
-.status-approved {
-    background-color: #d1fae5;
-    color: #065f46;
-}
-
-.status-rejected {
-    background-color: #fee2e2;
-    color: #991b1b;
-}
-</style>
 {% endblock %}

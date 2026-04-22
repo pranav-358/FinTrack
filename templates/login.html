@@ -4,67 +4,139 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - FinTrack</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --brand-dark: #062415;
+            --brand-primary: #0f4c3a;
+            --brand-light: #e8f5ed;
+            --brand-accent: #22c55e;
+            --bg-body: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --radius-md: 12px;
+            --radius-lg: 24px;
+            --transition: all 0.2s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        .auth-container { display: grid; grid-template-columns: 1fr 1fr; height: 100vh; }
+
+        /* Left Side - Dark Branding Panel */
+        .auth-brand { background: var(--brand-dark); color: white; padding: 4rem; display: flex; flex-direction: column; justify-content: center; position: relative; }
+        /* Decorative Background Elements */
+        .auth-brand::before { content: ''; position: absolute; top: -20%; left: -10%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(34, 197, 94, 0.15) 0%, transparent 70%); border-radius: 50%; }
+        
+        .brand-content { max-width: 480px; margin: 0 auto; position: relative; z-index: 2; }
+        .back-link { color: rgba(255,255,255,0.6); text-decoration: none; font-weight: 600; margin-bottom: 3rem; display: inline-block; transition: var(--transition); }
+        .back-link:hover { color: white; transform: translateX(-5px); }
+        
+        .logo { font-size: 1.5rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 3rem; }
+        .brand-title { font-size: 3.5rem; font-weight: 800; line-height: 1.1; letter-spacing: -1px; margin-bottom: 1rem; }
+        .brand-subtitle { font-size: 1.1rem; color: rgba(255,255,255,0.7); margin-bottom: 3rem; }
+        
+        .brand-features { display: flex; flex-direction: column; gap: 1.25rem; }
+        .feature-item { display: flex; align-items: center; gap: 1rem; font-weight: 500; color: rgba(255,255,255,0.9); }
+        .feature-icon { width: 24px; height: 24px; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--brand-accent); font-size: 0.8rem; }
+
+        /* Right Side - Form Container */
+        .auth-form-container { display: flex; align-items: center; justify-content: center; padding: 2rem; background: var(--bg-body); overflow-y: auto; }
+        .auth-form { width: 100%; max-width: 440px; background: white; padding: 3rem; border-radius: var(--radius-lg); box-shadow: 0 4px 24px rgba(0,0,0,0.03); border: 1px solid var(--border-light); }
+        
+        .form-title { font-size: 2rem; font-weight: 800; color: var(--brand-dark); margin-bottom: 0.5rem; letter-spacing: -0.5px; }
+        .form-subtitle { color: var(--text-muted); margin-bottom: 2.5rem; font-size: 0.95rem; }
+
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label { display: block; font-weight: 600; color: var(--brand-dark); margin-bottom: 0.5rem; font-size: 0.9rem; }
+        .form-input { width: 100%; padding: 0.875rem 1.25rem; border: 1px solid var(--border-light); border-radius: var(--radius-md); font-size: 1rem; transition: var(--transition); background: var(--bg-body); color: var(--text-main); }
+        .form-input:focus { outline: none; border-color: var(--brand-primary); background: white; box-shadow: 0 0 0 4px var(--brand-light); }
+
+        .form-options { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; font-size: 0.9rem; }
+        .checkbox-label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-muted); font-weight: 500; }
+        .forgot-link { color: var(--brand-primary); text-decoration: none; font-weight: 600; }
+        .forgot-link:hover { text-decoration: underline; }
+
+        .btn-submit { width: 100%; padding: 1rem; background: var(--brand-dark); color: white; border: none; border-radius: 99px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: var(--transition); display: flex; justify-content: center; align-items: center; }
+        .btn-submit:hover { background: var(--brand-primary); transform: translateY(-2px); box-shadow: 0 8px 16px rgba(15, 76, 58, 0.15); }
+        .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+        .form-divider { text-align: center; margin: 2rem 0; position: relative; }
+        .form-divider::before { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 1px; background: var(--border-light); }
+        .form-divider span { background: white; padding: 0 1rem; color: var(--text-muted); position: relative; font-size: 0.9rem; font-weight: 500; }
+
+        .form-footer { text-align: center; color: var(--text-muted); margin-bottom: 2rem; }
+        .link-primary { color: var(--brand-primary); font-weight: 700; text-decoration: none; }
+
+        /* Demo Credentials Widget */
+        .demo-credentials { background: var(--brand-light); border: 1px dashed var(--brand-primary); border-radius: var(--radius-md); padding: 1rem; font-size: 0.85rem; }
+        .demo-title { font-weight: 700; color: var(--brand-dark); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.75rem; }
+        .demo-item { padding: 0.5rem; background: white; border-radius: 6px; margin-bottom: 0.5rem; color: var(--text-muted); transition: var(--transition); cursor: pointer; border: 1px solid transparent; }
+        .demo-item:hover { border-color: var(--brand-accent); transform: translateX(2px); }
+        .demo-item strong { color: var(--brand-dark); }
+
+        /* Spinner & Notifications */
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-top: 3px solid white; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .notification { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: white; padding: 1rem 2rem; border-radius: 99px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); font-weight: 600; transition: top 0.3s ease; z-index: 1000; border-left: 4px solid var(--brand-dark); }
+        .notification.show { top: 2rem; }
+        .notification.success { border-left-color: var(--brand-accent); color: var(--brand-primary); }
+        .notification.error { border-left-color: #ef4444; color: #991b1b; }
+
+        @media (max-width: 900px) {
+            .auth-container { grid-template-columns: 1fr; overflow-y: auto; height: auto; }
+            .auth-brand { display: none; }
+            body { overflow-y: auto; }
+        }
+    </style>
 </head>
 <body>
     <div class="auth-container">
-        <!-- Left Side - Branding -->
         <div class="auth-brand">
             <div class="brand-content">
-                <a href="{{ url_for('index') }}" class="back-link">← Back to Home</a>
+                <a href="{{ url_for('index') }}" class="back-link">← Return to website</a>
                 <div class="logo">
-                    <span class="logo-icon">💰</span>
-                    <span class="logo-text">FinTrack</span>
+                    <span style="color: var(--brand-accent); font-size: 1.8rem;">❖</span>
+                    FinTrack
                 </div>
-                <h1 class="brand-title">Welcome Back!</h1>
-                <p class="brand-subtitle">Sign in to manage your business finances</p>
+                <h1 class="brand-title">Secure Enterprise Access</h1>
+                <p class="brand-subtitle">Authentication required to manage corporate resources.</p>
                 
                 <div class="brand-features">
                     <div class="feature-item">
                         <span class="feature-icon">✓</span>
-                        <span>Real-time expense tracking</span>
+                        <span>End-to-end encrypted session</span>
                     </div>
                     <div class="feature-item">
                         <span class="feature-icon">✓</span>
-                        <span>Automated payroll processing</span>
+                        <span>Multi-factor authentication ready</span>
                     </div>
                     <div class="feature-item">
                         <span class="feature-icon">✓</span>
-                        <span>Secure & compliant</span>
+                        <span>Bank-level compliance auditing</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Right Side - Login Form -->
         <div class="auth-form-container">
             <div class="auth-form">
-                <h2 class="form-title">Sign In</h2>
-                <p class="form-subtitle">Enter your credentials to access your account</p>
+                <h2 class="form-title">Welcome back</h2>
+                <p class="form-subtitle">Please enter your details to sign in.</p>
 
                 <form id="login-form">
                     <div class="form-group">
-                        <label for="email" class="form-label">Email Address</label>
-                        <input 
-                            type="email" 
-                            id="email" 
-                            name="email" 
-                            class="form-input" 
-                            placeholder="admin@fintrack.com"
-                            required 
-                        >
+                        <label for="email" class="form-label">Work Email</label>
+                        <input type="email" id="email" name="email" class="form-input" placeholder="admin@fintrack.com" required>
                     </div>
                     
                     <div class="form-group">
                         <label for="password" class="form-label">Password</label>
-                        <input 
-                            type="password" 
-                            id="password" 
-                            name="password" 
-                            class="form-input" 
-                            placeholder="Enter your password"
-                            required 
-                        >
+                        <input type="password" id="password" name="password" class="form-input" placeholder="••••••••" required>
                     </div>
 
                     <div class="form-options">
@@ -76,23 +148,19 @@
                     </div>
                     
                     <button type="submit" class="btn-submit">
-                        <span class="btn-text">Sign In</span>
-                        <span class="btn-loader" style="display: none;">
-                            <span class="spinner"></span>
-                        </span>
+                        <span class="btn-text">Sign In →</span>
+                        <span class="btn-loader" style="display: none;"><span class="spinner"></span></span>
                     </button>
                 </form>
 
-                <div class="form-divider">
-                    <span>or</span>
-                </div>
+                <div class="form-divider"><span>OR</span></div>
 
                 <div class="form-footer">
-                    <p>Don't have an account? <a href="{{ url_for('register_page') }}" class="link-primary">Sign up</a></p>
+                    <p>New to FinTrack? <a href="{{ url_for('register_page') }}" class="link-primary">Open an account</a></p>
                 </div>
 
                 <div class="demo-credentials">
-                    <p class="demo-title">Demo Credentials:</p>
+                    <p class="demo-title">Quick Demo Login (Click to fill)</p>
                     <div class="demo-item">
                         <strong>Admin:</strong> admin@fintrack.com / admin123
                     </div>
@@ -115,7 +183,6 @@
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            // Disable button and show loader
             submitBtn.disabled = true;
             btnText.style.display = 'none';
             btnLoader.style.display = 'inline-block';
@@ -128,27 +195,23 @@
             try {
                 const response = await fetch('/login', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(formData)
                 });
                 
                 const result = await response.json();
                 
                 if (result.success) {
-                    showNotification('Login successful! Redirecting...', 'success');
-                    setTimeout(() => {
-                        window.location.href = result.redirect;
-                    }, 1000);
+                    showNotification('Authentication successful. Routing...', 'success');
+                    setTimeout(() => { window.location.href = result.redirect; }, 1000);
                 } else {
-                    showNotification(result.error || 'Login failed', 'error');
+                    showNotification(result.error || 'Authentication failed', 'error');
                     submitBtn.disabled = false;
                     btnText.style.display = 'inline';
                     btnLoader.style.display = 'none';
                 }
             } catch (error) {
-                showNotification('Connection error. Please try again.', 'error');
+                showNotification('Connection error. Please check your network.', 'error');
                 submitBtn.disabled = false;
                 btnText.style.display = 'inline';
                 btnLoader.style.display = 'none';
@@ -159,13 +222,9 @@
             const notification = document.getElementById('notification');
             notification.textContent = message;
             notification.className = `notification ${type} show`;
-            
-            setTimeout(() => {
-                notification.classList.remove('show');
-            }, 3000);
+            setTimeout(() => { notification.classList.remove('show'); }, 3000);
         }
 
-        // Auto-fill demo credentials on click
         document.querySelectorAll('.demo-item').forEach(item => {
             item.style.cursor = 'pointer';
             item.addEventListener('click', function() {
@@ -177,7 +236,7 @@
                     document.getElementById('email').value = 's.manager@fintrack.com';
                     document.getElementById('password').value = 'manager123';
                 }
-                showNotification('Credentials filled! Click Sign In', 'success');
+                showNotification('Credentials loaded. Ready to sign in.', 'success');
             });
         });
     </script>
